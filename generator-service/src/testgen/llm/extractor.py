@@ -33,7 +33,7 @@ from testgen.llm.errors import (
     LlmError,
 )
 from testgen.schemas.extraction import ExtractionPayload
-from testgen.schemas.request import GenerateRequest
+from testgen.schemas.request import GenerateRequest, story_text_problem
 from testgen.schemas.response import GenerateResponse, ResponseError, ResponseMeta
 from testgen.validation.validator import validate_extraction
 
@@ -289,9 +289,10 @@ def extract(
     transport: httpx.BaseTransport | None = None,
 ) -> GenerateResponse:
     """Run F10 extraction with F11 validation and bounded error-feedback retries."""
-    if not request.user_story.strip():
+    problem = story_text_problem(request.user_story)
+    if problem is not None:
         raise LlmError(
-            "Field 'user_story' must be a non-empty string.",
+            f"Field 'user_story' {problem}.",
             code=INVALID_INPUT,
             http_status=422,
             field="user_story",

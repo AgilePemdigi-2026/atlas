@@ -13,6 +13,7 @@ from testgen.errors import EMPTY_SCENARIOS
 from testgen.llm.client import KenariClient
 from testgen.llm.errors import INVALID_INPUT, INVALID_RESPONSE, INVALID_URL, LlmError
 from testgen.llm.extractor import parse_llm_json
+from testgen.schemas.request import story_text_problem
 from testgen.schemas.scenario_urls import (
     ScenarioUrlData,
     ScenarioUrlItem,
@@ -108,14 +109,15 @@ def generate_scenario_urls(
     transport: httpx.BaseTransport | None = None,
 ) -> ScenarioUrlResponse:
     """Split the criteria into scenarios and infer each scenario's start page."""
-    criteria = request.acceptance_criteria.strip()
-    if not criteria:
+    problem = story_text_problem(request.acceptance_criteria)
+    if problem is not None:
         raise LlmError(
-            "Field 'acceptance_criteria' must be a non-empty string.",
+            f"Field 'acceptance_criteria' {problem}.",
             code=INVALID_INPUT,
             http_status=422,
             field="acceptance_criteria",
         )
+    criteria = request.acceptance_criteria.strip()
 
     base_url = request.base_url.strip() if request.base_url else None
     if base_url and not _is_absolute_http_url(base_url):

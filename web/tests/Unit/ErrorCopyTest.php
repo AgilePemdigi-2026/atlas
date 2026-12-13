@@ -5,7 +5,7 @@ use App\Services\Generator\ErrorCopy;
 test('every service error code resolves to user-facing copy', function (string $code, int $status, string $expected) {
     expect(ErrorCopy::for($code, $status))->toBe($expected);
 })->with([
-    ['invalid_input', 422, 'This field is required.'],
+    ['invalid_input', 422, 'Please enter a complete user story.'],
     ['missing_field', 502, 'This field is required.'],
     ['invalid_url', 422, 'Please enter a valid URL.'],
     ['invalid_url', 502, 'The URL could not be reached.'],
