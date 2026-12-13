@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     service_api_key: str = ""
     llm_timeout: float = 30.0
     max_retries: int = 3
-    prompt_version: str = "v1"
+    prompt_version: str = "v2"
 
     @property
     def chat_completions_url(self) -> str:

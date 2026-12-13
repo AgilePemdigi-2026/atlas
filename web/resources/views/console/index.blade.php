@@ -9,7 +9,7 @@
         </h1>
 
         <p class="mt-3 text-gray-600">
-            Input User Story & Acceptance Criteria
+            Input User Story & User Story Scenario
         </p>
     </main>
 @endsection

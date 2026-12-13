@@ -115,7 +115,7 @@
                         </nav>
 
                         <h1 class="mt-4 font-display text-[34px]/[1.2] font-extrabold tracking-[-.02em] text-[#1E2534] dark:text-white">Introduction</h1>
-                        <p class="mt-4 text-[15px]/[1.75] text-[#5F6675] dark:text-slate-300">ATLAS turns a user story and Gherkin acceptance criteria into a runnable Python Selenium test script. Write the story in plain language, point ATLAS at the target page, and review the result in the Console.</p>
+                        <p class="mt-4 text-[15px]/[1.75] text-[#5F6675] dark:text-slate-300">ATLAS turns a user story and its Gherkin-style user story scenario into a runnable Python Selenium test script. Write the story in plain language, point ATLAS at the target page, and review the result in the Console.</p>
 
                         <section id="introduction" class="mt-10 scroll-mt-24">
                             <h2 class="group font-display text-[24px]/[1.3] font-bold tracking-[-.01em] text-[#1E2534] dark:text-white">
@@ -136,7 +136,7 @@
                                 How it works
                                 <a href="#how-it-works" class="ml-1 text-[#B9DDB3] opacity-0 transition group-hover:opacity-100 dark:text-emerald-700" aria-label="Link to How it works">#</a>
                             </h2>
-                            <p class="mt-3 text-[15px]/[1.75] text-[#5F6675] dark:text-slate-300">ATLAS reads the story, extracts the page structure, and converts every step into a concrete Selenium action. The result is a script that follows the same order as your acceptance criteria.</p>
+                            <p class="mt-3 text-[15px]/[1.75] text-[#5F6675] dark:text-slate-300">ATLAS reads the story, extracts the page structure, and converts every step into a concrete Selenium action. The result is a script that follows the same order as your user story scenarios.</p>
 
                             <div class="mt-5 grid grid-cols-1 gap-4 min-[900px]:grid-cols-2">
                                 <div class="overflow-hidden rounded-md border border-line bg-surface dark:border-slate-700 dark:bg-night">
@@ -178,7 +178,7 @@
                                     <span class="grid size-7 shrink-0 place-items-center rounded-full bg-[#E9FFE4] font-display text-[13px] font-bold text-[#236913] dark:bg-emerald-400/15 dark:text-emerald-300">1</span>
                                     <div>
                                         <p class="font-semibold text-body dark:text-white">Write the story</p>
-                                        <p class="mt-1 text-[14px]/[1.7] text-[#5F6675] dark:text-slate-300">Add a title, the user story, and the Gherkin criteria. A Base URL is optional; it pre-fills the scenario URL table.</p>
+                                        <p class="mt-1 text-[14px]/[1.7] text-[#5F6675] dark:text-slate-300">Add a title, the user story, and the Gherkin-style user story scenario. A Base URL is optional; it pre-fills the scenario URL table.</p>
                                     </div>
                                 </li>
                                 <li class="flex gap-4">

@@ -107,7 +107,7 @@ test('the console shows the user story form for a selected draft', function () {
         ->assertOk()
         ->assertSee(route('test-cases.update', $testCase), false)
         ->assertSee('Continue')
-        ->assertSee('Acceptance criteria')
+        ->assertSee('User story scenario')
         ->assertDontSee('Isi tab User Story dipasang di tahap 2.');
 });
 

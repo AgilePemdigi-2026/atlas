@@ -98,7 +98,7 @@ def _user_message(name: str | None, base_url: str | None, criteria: str) -> str:
         lines.append(f"Test case name:\n{name.strip()}")
     if base_url:
         lines.append(f"Base URL:\n{base_url}")
-    lines.append(f"Acceptance criteria:\n{criteria}")
+    lines.append(f"User story scenario:\n{criteria}")
     return "\n\n".join(lines)
 
 

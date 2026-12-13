@@ -228,7 +228,7 @@ def _resolve_dom(
 def _user_message(request: GenerateRequest, dom_text: str, dom_source: str) -> str:
     lines = [f"User story:\n{request.user_story.strip()}"]
     if request.acceptance_criteria and request.acceptance_criteria.strip():
-        lines.append(f"Acceptance criteria:\n{request.acceptance_criteria.strip()}")
+        lines.append(f"User story scenario:\n{request.acceptance_criteria.strip()}")
     urls = [
         s.scenario_url.strip()
         for s in request.scenarios
