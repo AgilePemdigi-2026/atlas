@@ -772,6 +772,18 @@
         });
     }
 
+    var runForm = document.querySelector('[data-run-form]');
+    var runButton = document.querySelector('[data-run-button]');
+    var runHint = document.querySelector('[data-run-hint]');
+
+    if (runForm && runButton && runHint) {
+        runForm.addEventListener('submit', function () {
+            runButton.disabled = true;
+            runButton.classList.add('opacity-60');
+            runHint.classList.remove('hidden');
+        });
+    }
+
     var scenarioRows = document.querySelectorAll('[data-scenario-row]');
     var scenarioToken = document.querySelector(
         '[data-generate-form] input[name="_token"]'

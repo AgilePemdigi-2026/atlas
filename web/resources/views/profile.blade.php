@@ -119,7 +119,7 @@
                                                 {{ $case->name }}</p>
                                             <p class="truncate text-xs/[1.55] text-subtle dark:text-slate-400">Scenario
                                                 count:
-                                                {{ $case->scenarios_count }}{{ $case->base_url ? ' · ' . $case->base_url : '' }}
+                                                {{ $case->scenarios_count }}{{ $case->base_url ? ' · ' . $case->base_url : '' }}@if ($case->generatedScript?->run_status) · Last run: {{ ucfirst($case->generatedScript->run_status->value) }}@endif
                                             </p>
                                         </div>
                                         <div class="w-[110px] flex-none">

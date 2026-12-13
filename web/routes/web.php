@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/console', ConsoleController::class)->name('console');
     Route::resource('collections', CollectionController::class)->only(['store', 'update', 'destroy']);
     Route::get('/test-cases/{testCase}/script/download', [ConsoleController::class, 'download'])->name('test-cases.script.download');
+    Route::post('/test-cases/{testCase}/script/run', [ConsoleController::class, 'run'])->name('test-cases.script.run');
 });
 
 // F17 & F18 - Profile
