@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from testgen.schemas.request import _validate_selector
 from testgen.schemas.response import ResponseError
@@ -17,6 +18,17 @@ class RunRequest(BaseModel):
 
     script: str = Field(min_length=1, max_length=200_000)
     credentials: dict[str, str] = Field(default_factory=dict)
+    run_id: str | None = None
+
+    @field_validator("run_id")
+    @classmethod
+    def _run_id_is_uuid(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return str(UUID(value))
+        except ValueError:
+            raise ValueError("run_id must be a UUID") from None
 
     @model_validator(mode="after")
     def _check_credentials(self) -> RunRequest:

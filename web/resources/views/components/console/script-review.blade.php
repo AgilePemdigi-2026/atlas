@@ -49,17 +49,10 @@
                         Scenario {{ $row['index'] ?? '' }}: {{ $row['status'] ?? '' }}@if (! empty($row['detail'])) — {{ $row['detail'] }}@endif
                     </span>
                 @endforeach
-                @if ($errors->has('run'))
-                    <span class="text-[11px] font-bold">{{ $errors->first('run') }}</span>
-                @endif
                 <details>
                     <summary class="cursor-pointer text-[11px] font-bold">Run output</summary>
                     <pre class="mt-2 max-h-[300px] overflow-auto font-mono text-[11px] whitespace-pre-wrap">{{ $script->run_output }}</pre>
                 </details>
-            </div>
-        @elseif ($errors->has('run'))
-            <div class="rounded-[10px] border border-red-200 bg-red-50 px-3.5 py-3 text-[11px] font-bold text-[#BA3D4A] dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
-                {{ $errors->first('run') }}
             </div>
         @endif
 
@@ -70,11 +63,30 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 @if ($script->status->value === 'completed')
-                    <form method="POST" action="{{ route('test-cases.script.run', $testCase) }}" data-run-form>
+                    @php
+                        $activeRunId = $script->currentRunState()?->isActive() ? $script->current_run_id : null;
+                    @endphp
+                    <form method="POST" action="{{ route('test-cases.script.run', $testCase) }}" data-run-form
+                        @if ($activeRunId)
+                            data-status-url="{{ route('test-cases.script.run-status', [$testCase, $activeRunId]) }}"
+                            data-frame-url="{{ route('test-cases.script.run-frame', [$testCase, $activeRunId]) }}"
+                        @endif
+                    >
                         @csrf
-                        <button type="submit" data-run-button class="console-btn-primary h-9 px-4 text-xs">Run Test</button>
+                        <button type="submit" data-run-button class="console-btn-primary h-9 px-4 text-xs">{{ $activeRunId ? 'Lihat proses tes' : 'Run Test' }}</button>
                     </form>
-                    <span data-run-hint class="hidden text-xs text-subtle dark:text-slate-400">Running test...</span>
+
+                    <dialog data-run-popup aria-labelledby="run-preview-title"
+                        class="m-auto w-11/12 max-w-3xl overflow-hidden rounded-[11px] border border-[#2D3449] bg-[#161B2E] text-slate-100 shadow-2xl backdrop:bg-black/60">
+                        <div class="flex items-center justify-between gap-3 border-b border-[#30374B] bg-[#1D2338] px-4 py-3">
+                            <h2 id="run-preview-title" class="text-sm font-semibold">Live browser</h2>
+                            <form method="dialog">
+                                <button autofocus class="rounded px-2 py-1 text-xs text-slate-300 hover:text-white">Tutup</button>
+                            </form>
+                        </div>
+                        <img data-run-frame hidden alt="Tampilan browser saat tes berjalan" class="max-h-[60vh] w-full bg-black object-contain">
+                        <p data-run-popup-status role="status" class="px-4 py-3 text-xs text-slate-300">Menyiapkan tes…</p>
+                    </dialog>
                 @endif
                 <a href="{{ route('test-cases.script.download', $testCase) }}"
                     class="console-btn-primary h-9 px-4 text-xs">Download Script</a>

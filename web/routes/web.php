@@ -66,6 +66,10 @@ Route::middleware('auth')->group(function () {
     Route::resource('collections', CollectionController::class)->only(['store', 'update', 'destroy']);
     Route::get('/test-cases/{testCase}/script/download', [ConsoleController::class, 'download'])->name('test-cases.script.download');
     Route::post('/test-cases/{testCase}/script/run', [ConsoleController::class, 'run'])->name('test-cases.script.run');
+    Route::get('/test-cases/{testCase}/script/run/{runId}', [ConsoleController::class, 'runStatus'])
+        ->whereUuid('runId')->name('test-cases.script.run-status');
+    Route::get('/test-cases/{testCase}/script/run/{runId}/frame', [ConsoleController::class, 'runFrame'])
+        ->whereUuid('runId')->name('test-cases.script.run-frame');
 });
 
 // F17 & F18 - Profile

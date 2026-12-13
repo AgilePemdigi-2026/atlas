@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     service_api_key: str = ""
     llm_timeout: float = 30.0
     run_timeout: float = 120.0
+    run_headless: bool = True
+    display: str | None = None
+    wayland_display: str | None = None
+    xdg_runtime_dir: str | None = None
+    xauthority: str | None = None
     max_retries: int = 3
     prompt_version: str = "v2"
 

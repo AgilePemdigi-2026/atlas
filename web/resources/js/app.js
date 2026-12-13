@@ -1,3 +1,5 @@
+import './script-run.js';
+
 /**
  * Tab switching shared by the console, results, and profile pages.
  *

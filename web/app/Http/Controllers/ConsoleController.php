@@ -3,14 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Enums\GeneratedScriptStatus;
+use App\Enums\ScriptRunAttemptState;
+use App\Jobs\RunGeneratedScript;
+use App\Models\GeneratedScript;
 use App\Models\TestCase;
-use App\Services\Generator\ScriptRunClient;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class ConsoleController extends Controller
 {
@@ -76,7 +84,7 @@ class ConsoleController extends Controller
         ]);
     }
 
-    public function run(TestCase $testCase): RedirectResponse
+    public function run(TestCase $testCase): JsonResponse
     {
         Gate::authorize('view', $testCase);
 
@@ -87,36 +95,111 @@ class ConsoleController extends Controller
             404
         );
 
-        $result = (new ScriptRunClient(
-            url: (string) config('services.generator.url'),
-            key: (string) config('services.generator.key'),
-            timeout: (int) config('services.generator.timeout'),
-        ))->run($script->content, $testCase->authProfile?->credentials ?? []);
+        try {
+            $runId = DB::transaction(function () use ($script): ?string {
+                $runId = (string) Str::uuid();
+                $now = now();
+                $completedScript = GeneratedScript::query()->whereKey($script->getKey())
+                    ->where('status', GeneratedScriptStatus::Completed);
 
-        $redirect = redirect()->route('console', [
-            'test_case' => $testCase->getKey(),
-            'collection' => $testCase->collection_id,
-            'tab' => 'script',
-        ]);
+                $started = (clone $completedScript)
+                    ->where(fn ($query) => $query->whereNull('current_run_deadline')
+                        ->orWhere('current_run_deadline', '<=', $now))
+                    ->update([
+                        'current_run_id' => $runId,
+                        'current_run_state' => ScriptRunAttemptState::Queued,
+                        'current_run_deadline' => $now->copy()->addMinutes(5),
+                    ]);
 
-        if (! $result->ok) {
-            // A failed run attempt keeps the previous run on record.
-            return $redirect->withErrors(['run' => $result->copy]);
+                if ($started === 0) {
+                    return $completedScript->value('current_run_id');
+                }
+
+                // The job and the attempt use the same database transaction.
+                Bus::dispatch(new RunGeneratedScript($script->getKey(), $runId));
+
+                return $runId;
+            });
+        } catch (Throwable $error) {
+            report($error);
+
+            return response()->json(['message' => 'Tes tidak dapat dimulai. Coba lagi.'], 503);
         }
 
-        $data = $result->payload['data'];
+        abort_if($runId === null, 404);
 
-        $script->update([
-            'run_status' => $data['status'],
-            'run_results' => $data['scenarios'],
-            'run_output' => $data['output'],
-            'ran_at' => now(),
+        return response()->json([
+            'run_id' => $runId,
+            'status_url' => route('test-cases.script.run-status', [$testCase, $runId]),
+            'frame_url' => route('test-cases.script.run-frame', [$testCase, $runId]),
+        ], 202, ['Cache-Control' => 'no-store']);
+    }
+
+    public function runStatus(TestCase $testCase, string $runId): JsonResponse
+    {
+        $script = $this->authorizeRun($testCase, $runId);
+        $state = $script->currentRunState();
+        $data = ['state' => $state->value];
+
+        if ($state === ScriptRunAttemptState::Finished) {
+            $data['outcome'] = $script->run_status->value;
+            $data['result_url'] = route('console', [
+                'test_case' => $testCase->getKey(),
+                'collection' => $testCase->collection_id,
+                'tab' => 'script',
+            ]);
+        }
+
+        return response()->json($data, headers: ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Proxy the latest live screenshot of a popup run from the service.
+     * Frames only exist while the authorized attempt executes.
+     */
+    public function runFrame(TestCase $testCase, string $runId): HttpResponse
+    {
+        $script = $this->authorizeRun($testCase, $runId);
+        $headers = ['Cache-Control' => 'no-store'];
+
+        if ($script->currentRunState() !== ScriptRunAttemptState::Running) {
+            return response()->noContent(headers: $headers);
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'X-Service-Key' => (string) config('services.generator.key'),
+                'Accept' => 'image/png',
+            ])
+                ->connectTimeout(1)
+                ->timeout(2)
+                ->get(rtrim((string) config('services.generator.url'), '/')."/v1/runs/{$runId}/frame");
+        } catch (ConnectionException) {
+            return response('', 502, $headers);
+        }
+
+        if ($response->notFound()) {
+            return response()->noContent(headers: $headers);
+        }
+
+        if (! $response->ok() || $response->header('Content-Type') !== 'image/png') {
+            return response('', 502, $headers);
+        }
+
+        return response($response->body(), 200, $headers + ['Content-Type' => 'image/png']);
+    }
+
+    private function authorizeRun(TestCase $testCase, string $runId): GeneratedScript
+    {
+        Gate::authorize('view', $testCase);
+
+        $script = $testCase->generatedScript;
+
+        abort_if($script?->current_run_id !== $runId || $script->current_run_state === null, 404, headers: [
+            'Cache-Control' => 'no-store',
         ]);
 
-        return $redirect->with(
-            'status',
-            "Run finished: {$data['passed']} passed, {$data['failed']} failed."
-        );
+        return $script;
     }
 
     public static function scriptFilename(TestCase $testCase): string

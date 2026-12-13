@@ -11,6 +11,7 @@ test output, so the terminal tells the same story as the browser.
 
 from __future__ import annotations
 
+from base64 import b64decode
 import json
 import os
 import threading
@@ -103,13 +104,20 @@ SCENARIOS = [
     {"name": "Checkout berhasil", "scenario_url": None},
     {"name": "Checkout gagal", "scenario_url": None},
 ]
+PREVIEW_FRAME = b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
+    "/x8AAwMCAO+a8eM8AAAAAElFTkSuQmCC"
+)
 
 
 class StubHandler(BaseHTTPRequestHandler):
     """Minimal stand-in for generator-service, so the demo needs no LLM."""
 
+    run_id = None
+    finish_run = threading.Event()
+
     def do_POST(self) -> None:
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        request = self.rfile.read(int(self.headers.get("Content-Length", 0)))
 
         if self.path == "/v1/scenario-urls":
             body = {"status": "ok", "data": {"scenarios": SCENARIOS}}
@@ -125,6 +133,19 @@ class StubHandler(BaseHTTPRequestHandler):
                     "prompt_version": "demo",
                 },
             }
+        elif self.path == "/v1/run":
+            type(self).run_id = json.loads(request)["run_id"]
+            if not self.finish_run.wait(WAIT):
+                self.send_error(504)
+                return
+            body = {
+                "status": "ok",
+                "data": {
+                    "status": "passed",
+                    "scenarios": [{"index": 1, "status": "PASS", "detail": ""}],
+                    "output": "[ATLAS] scenario 1: PASS\n",
+                },
+            }
         else:
             self.send_error(404)
             return
@@ -135,6 +156,17 @@ class StubHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
+
+    def do_GET(self) -> None:
+        if self.run_id is None or self.path != f"/v1/runs/{self.run_id}/frame":
+            self.send_error(404)
+            return
+
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(PREVIEW_FRAME)))
+        self.end_headers()
+        self.wfile.write(PREVIEW_FRAME)
 
     def log_message(self, *args: object) -> None:
         pass
@@ -213,12 +245,12 @@ def fill(driver: webdriver.Chrome, element, value: str) -> None:
 
 
 def run_demo(driver: webdriver.Chrome) -> None:
-    print("[DEMO] 1/5 Landing page", flush=True)
+    print("[DEMO] 1/6 Landing page", flush=True)
     driver.get(APP_URL + "/")
     wait_text(driver, "Turn User Stories")
     beat()
 
-    print("[DEMO] 2/5 Register a new account", flush=True)
+    print("[DEMO] 2/6 Register a new account", flush=True)
     click(driver, By.XPATH, "//a[normalize-space()='Create Your Account']")
     fill(driver, visible(driver, "#name"), DEMO_NAME)
     fill(driver, visible(driver, "#email"), DEMO_EMAIL)
@@ -228,7 +260,7 @@ def run_demo(driver: webdriver.Chrome) -> None:
     wait_text(driver, "Your account has been created successfully.")
     beat()
 
-    print("[DEMO] 3/5 Sign in and open the console", flush=True)
+    print("[DEMO] 3/6 Sign in and open the console", flush=True)
     fill(driver, visible(driver, "#email"), DEMO_EMAIL)
     password = visible(driver, "#password")
     fill(driver, password, DEMO_PASSWORD)
@@ -240,7 +272,7 @@ def run_demo(driver: webdriver.Chrome) -> None:
     wait_text(driver, "No test cases yet.")
     beat()
 
-    print("[DEMO] 4/5 Create a collection and a test case", flush=True)
+    print("[DEMO] 4/6 Create a collection and a test case", flush=True)
     click(driver, By.CSS_SELECTOR, "[data-new-collection]")
     composer = visible(
         driver, "[data-collection-composer]:not([hidden]) input[name='name']"
@@ -275,7 +307,7 @@ def run_demo(driver: webdriver.Chrome) -> None:
     )
     beat()
 
-    print("[DEMO] 5/5 Fill the scenario URLs and generate the script", flush=True)
+    print("[DEMO] 5/6 Fill the scenario URLs and generate the script", flush=True)
     for element, url in zip(
         driver.find_elements(By.CSS_SELECTOR, "[data-scenario-url]"),
         SCENARIO_URLS,
@@ -287,6 +319,28 @@ def run_demo(driver: webdriver.Chrome) -> None:
     wait_text(driver, "webdriver.Chrome")
     wait_text(driver, "Download Script")
     beat()
+
+    print("[DEMO] 6/6 Watch the live browser and view the saved outcome", flush=True)
+    click(driver, By.CSS_SELECTOR, "[data-run-button]")
+    visible(driver, "[data-run-popup][open]")
+
+    def frame_loaded(page: webdriver.Chrome) -> bool:
+        return page.execute_script(
+            "const frame = document.querySelector('[data-run-frame]');"
+            "return frame && !frame.hidden && frame.naturalWidth > 0;"
+        )
+
+    WebDriverWait(driver, WAIT).until(frame_loaded)
+    click(driver, By.CSS_SELECTOR, "[data-run-popup] button")
+    WebDriverWait(driver, WAIT).until(
+        EC.invisibility_of_element_located((By.CSS_SELECTOR, "[data-run-popup]"))
+    )
+    click(driver, By.CSS_SELECTOR, "[data-run-button]")
+    WebDriverWait(driver, WAIT).until(frame_loaded)
+    StubHandler.finish_run.set()
+
+    wait_text(driver, "Last run: Passed")
+    wait_text(driver, "Scenario 1: PASS")
 
 
 def save_failure_screenshot(driver: webdriver.Chrome) -> None:
@@ -314,6 +368,7 @@ def main() -> int:
 
         return 1
     finally:
+        StubHandler.finish_run.set()
         driver.quit()
         stub.shutdown()
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Generator;
 
+use App\Enums\ScriptRunStatus;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -21,8 +22,15 @@ final class ScriptRunClient
      *
      * @param  array<string, string>  $credentials  selector => value
      */
-    public function run(string $script, array $credentials): GeneratorResult
+    public function run(string $script, array $credentials, string $runId): GeneratorResult
     {
+        $payload = [
+            'script' => $script,
+            // (object) so an empty credential set encodes as {} not [].
+            'credentials' => (object) $credentials,
+            'run_id' => $runId,
+        ];
+
         try {
             $response = Http::withHeaders([
                 'X-Service-Key' => $this->key,
@@ -32,15 +40,11 @@ final class ScriptRunClient
                 ->timeout($this->timeout)
                 ->post(
                     rtrim($this->url, '/').'/v1/run',
-                    [
-                        'script' => $script,
-                        'credentials' => $credentials,
-                    ]
+                    $payload
                 );
         } catch (ConnectionException $exception) {
             Log::error('ATLAS script-run connection failed', [
                 'exception' => get_class($exception),
-                'message' => $exception->getMessage(),
                 'endpoint_host' => parse_url($this->url, PHP_URL_HOST),
             ]);
 
@@ -65,12 +69,9 @@ final class ScriptRunClient
             : ['detail' => $response->body()];
 
         $code = $body['error']['code'] ?? null;
-        $runStatus = $body['data']['status'] ?? null;
-
         $ok = $response->status() === 200
             && ($body['status'] ?? null) === 'ok'
-            && is_string($runStatus)
-            && $runStatus !== '';
+            && $this->hasValidRunData($body['data'] ?? null);
 
         if (! $ok) {
             Log::warning(
@@ -95,5 +96,28 @@ final class ScriptRunClient
                     $response->status()
                 ),
         );
+    }
+
+    private function hasValidRunData(mixed $data): bool
+    {
+        if (! is_array($data)
+            || ! is_string($data['status'] ?? null)
+            || ScriptRunStatus::tryFrom($data['status']) === null
+            || ! is_string($data['output'] ?? null)
+            || ! is_array($data['scenarios'] ?? null)
+            || ! array_is_list($data['scenarios'])) {
+            return false;
+        }
+
+        foreach ($data['scenarios'] as $scenario) {
+            if (! is_array($scenario)
+                || ! is_int($scenario['index'] ?? null)
+                || ! in_array($scenario['status'] ?? null, ['PASS', 'FAIL', 'ERROR'], true)
+                || ! is_string($scenario['detail'] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

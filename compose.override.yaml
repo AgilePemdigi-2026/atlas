@@ -14,15 +14,16 @@ services:
 
   web:
     environment:
-      APP_ENV: local
-      APP_DEBUG: "true"
-      APP_KEY:
-      APP_URL:
-      GENERATOR_SERVICE_KEY:
+      <<: &local-web-runtime-environment
+        APP_ENV: local
+        APP_DEBUG: "true"
+        APP_KEY:
+        APP_URL:
+        GENERATOR_SERVICE_KEY:
+        DB_CONNECTION: sqlite
+        DB_DATABASE: /app/database/database.sqlite
+        DB_URL:
       GENERATOR_SCENARIO_TIMEOUT:
-      DB_CONNECTION: sqlite
-      DB_DATABASE: /app/database/database.sqlite
-      DB_URL:
       SESSION_SECURE_COOKIE: "false"
     ports:
       - "127.0.0.1:8000:8000"
@@ -42,3 +43,12 @@ services:
         touch database/database.sqlite &&
         php artisan migrate --force &&
         php artisan serve --host=0.0.0.0 --port=8000
+
+  worker:
+    environment: *local-web-runtime-environment
+    volumes:
+      - ./web/app:/app/app
+      - ./web/config:/app/config
+      - ./web/database:/app/database
+      - ./web/storage:/app/storage
+      - ./web/.env:/app/.env:ro
