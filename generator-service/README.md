@@ -205,46 +205,6 @@ The route reuses `LLM_MODEL`, never fetches a page, and never receives an auth
 profile. It is advisory: any error, timeout, or malformed response leaves the
 caller's scenario table unchanged.
 
-## #89: Run generated script
-
-`POST /v1/run` executes a stored generated script server-side and parses its
-`[ATLAS]` log lines into per-scenario results. Laravel sends the stored script
-source plus optional credential values; the service runs the script in a
-per-run temp dir with a scrubbed environment (`HEADLESS=true` plus the
-caller's `ATLAS_AUTH_*` variables only), a hard timeout (`RUN_TIMEOUT`,
-default 120 s, comfortably under the web client's 180 s), and the whole
-process group killed on timeout.
-
-```json
-{
-  "script": "<stored generated Python source>",
-  "credentials": {"id:email": "qa@example.test"}
-}
-```
-
-```json
-{
-  "status": "ok",
-  "data": {
-    "status": "passed",
-    "scenarios": [{"index": 1, "status": "PASS", "detail": ""}],
-    "passed": 1,
-    "failed": 0,
-    "output": "[ATLAS] scenario 1: PASS\n",
-    "timed_out": false,
-    "exit_code": 0
-  }
-}
-```
-
-A run that fails its assertions — or hits the hard timeout — is still a
-successful (`200`) response with `data.status` of `failed` or `timeout`;
-only a blank/unparseable script (`422 invalid_input`) or a runner failure
-to start (`502 internal_error`) is an envelope error. Credential values
-never appear in the response or the captured output (the runner scrubs
-them), and generated scripts stay byte-identical: execution reuses the
-existing `[ATLAS]` output protocol with no template changes.
-
 ## F7: Auth Profile
 
 When the request carries an `auth_profile`, the service logs in to the target
