@@ -296,11 +296,6 @@ class TestCaseController extends Controller
             $output->generatedScript()->updateOrCreate([], [
                 'content' => $script,
                 'status' => GeneratedScriptStatus::Completed,
-                // A fresh script has no run yet; clear the previous script's result.
-                'run_status' => null,
-                'run_results' => null,
-                'run_output' => null,
-                'ran_at' => null,
             ]);
         });
     }

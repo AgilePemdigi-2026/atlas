@@ -28,57 +28,13 @@
             </div>
         </div>
 
-        @if ($script->run_status !== null)
-            @php
-                $runTones = [
-                    'passed' => 'border-[#D4EEDB] bg-[#EDF9F0] text-[#248940] dark:border-green-800 dark:bg-green-900/30 dark:text-green-300',
-                    'failed' => 'border-red-200 bg-red-50 text-[#BA3D4A] dark:border-red-800 dark:bg-red-900/30 dark:text-red-300',
-                    'error' => 'border-red-200 bg-red-50 text-[#BA3D4A] dark:border-red-800 dark:bg-red-900/30 dark:text-red-300',
-                    'timeout' => 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-                ];
-            @endphp
-            <div class="flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 {{ $runTones[$script->run_status->value] }}">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[11px] font-bold">Last run: {{ ucfirst($script->run_status->value) }}</span>
-                    @if ($script->ran_at)
-                        <span class="text-[11px] opacity-80">{{ $script->ran_at->timezone('Asia/Jakarta')->locale('en')->translatedFormat('d M Y · H.i') }}</span>
-                    @endif
-                </div>
-                @foreach ($script->run_results ?? [] as $row)
-                    <span class="text-[11px]">
-                        Scenario {{ $row['index'] ?? '' }}: {{ $row['status'] ?? '' }}@if (! empty($row['detail'])) — {{ $row['detail'] }}@endif
-                    </span>
-                @endforeach
-                @if ($errors->has('run'))
-                    <span class="text-[11px] font-bold">{{ $errors->first('run') }}</span>
-                @endif
-                <details>
-                    <summary class="cursor-pointer text-[11px] font-bold">Run output</summary>
-                    <pre class="mt-2 max-h-[300px] overflow-auto font-mono text-[11px] whitespace-pre-wrap">{{ $script->run_output }}</pre>
-                </details>
-            </div>
-        @elseif ($errors->has('run'))
-            <div class="rounded-[10px] border border-red-200 bg-red-50 px-3.5 py-3 text-[11px] font-bold text-[#BA3D4A] dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
-                {{ $errors->first('run') }}
-            </div>
-        @endif
-
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-col gap-1">
                 <span class="font-display text-[13px] font-bold text-body dark:text-slate-100">{{ $filename }}</span>
                 <span class="text-[11px] text-subtle dark:text-slate-400">Python 3 · Selenium 4 · Review before running</span>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                @if ($script->status->value === 'completed')
-                    <form method="POST" action="{{ route('test-cases.script.run', $testCase) }}" data-run-form>
-                        @csrf
-                        <button type="submit" data-run-button class="console-btn-primary h-9 px-4 text-xs">Run Test</button>
-                    </form>
-                    <span data-run-hint class="hidden text-xs text-subtle dark:text-slate-400">Running test...</span>
-                @endif
-                <a href="{{ route('test-cases.script.download', $testCase) }}"
-                    class="console-btn-primary h-9 px-4 text-xs">Download Script</a>
-            </div>
+            <a href="{{ route('test-cases.script.download', $testCase) }}"
+                class="console-btn-primary h-9 px-4 text-xs">Download Script</a>
         </div>
 
         <div class="overflow-hidden rounded-[11px] border border-[#2D3449] bg-[#161B2E] shadow-lg">

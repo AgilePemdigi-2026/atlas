@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\GeneratedScriptStatus;
 use App\Models\TestCase;
-use App\Services\Generator\ScriptRunClient;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -74,49 +71,6 @@ class ConsoleController extends Controller
         }, self::scriptFilename($testCase), [
             'Content-Type' => 'text/plain; charset=UTF-8',
         ]);
-    }
-
-    public function run(TestCase $testCase): RedirectResponse
-    {
-        Gate::authorize('view', $testCase);
-
-        $script = $testCase->generatedScript;
-
-        abort_if(
-            $script === null || $script->status !== GeneratedScriptStatus::Completed,
-            404
-        );
-
-        $result = (new ScriptRunClient(
-            url: (string) config('services.generator.url'),
-            key: (string) config('services.generator.key'),
-            timeout: (int) config('services.generator.timeout'),
-        ))->run($script->content, $testCase->authProfile?->credentials ?? []);
-
-        $redirect = redirect()->route('console', [
-            'test_case' => $testCase->getKey(),
-            'collection' => $testCase->collection_id,
-            'tab' => 'script',
-        ]);
-
-        if (! $result->ok) {
-            // A failed run attempt keeps the previous run on record.
-            return $redirect->withErrors(['run' => $result->copy]);
-        }
-
-        $data = $result->payload['data'];
-
-        $script->update([
-            'run_status' => $data['status'],
-            'run_results' => $data['scenarios'],
-            'run_output' => $data['output'],
-            'ran_at' => now(),
-        ]);
-
-        return $redirect->with(
-            'status',
-            "Run finished: {$data['passed']} passed, {$data['failed']} failed."
-        );
     }
 
     public static function scriptFilename(TestCase $testCase): string

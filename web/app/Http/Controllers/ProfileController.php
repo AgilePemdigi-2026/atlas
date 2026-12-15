@@ -21,7 +21,6 @@ class ProfileController extends Controller
         try {
             $testCases = TestCase::query()
                 ->whereHas('collection', fn ($query) => $query->where('user_id', $user->user_id))
-                ->with('generatedScript')
                 ->withCount('scenarios')
                 ->latest()
                 ->orderByDesc('test_case_id')
