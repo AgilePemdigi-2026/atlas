@@ -7,6 +7,7 @@ test('the application demonstrates itself in a real browser', function () {
     $port = getenv('DEMO_APP_PORT') ?: '8123';
     $appUrl = 'http://127.0.0.1:'.$port;
     $stubPort = getenv('DEMO_STUB_PORT') ?: '8999';
+    $database = $base.'/database/demo.sqlite';
     $hotFile = $base.'/public/hot';
     $hotBackup = $base.'/public/hot.demo-backup';
 
@@ -14,11 +15,7 @@ test('the application demonstrates itself in a real browser', function () {
         throw new RuntimeException('Vite assets are missing. Run `npm run build` in web/ before the demo.');
     }
 
-    $database = tempnam(sys_get_temp_dir(), 'atlas-demo-');
-
-    if ($database === false) {
-        throw new RuntimeException('Could not create the demo database.');
-    }
+    touch($database);
 
     // A leftover Vite "hot" file points the app at a dev server that is not
     // running, which leaves the demo unstyled. Use the built assets instead.
@@ -73,15 +70,7 @@ test('the application demonstrates itself in a real browser', function () {
         $server->setTimeout(null);
         $server->start();
 
-        $worker = new Process(
-            [PHP_BINARY, 'artisan', 'queue:work', 'script-runs', '--sleep=1', '--tries=1', '--no-interaction'],
-            $base,
-            $env,
-        );
-        $worker->setTimeout(null);
-
         try {
-            $worker->start();
             $started = false;
 
             for ($attempt = 0; $attempt < 100; $attempt++) {
@@ -133,12 +122,9 @@ test('the application demonstrates itself in a real browser', function () {
 
             expect($demo->getOutput())->toContain('[DEMO] PASSED');
         } finally {
-            $worker->stop(2);
             stopDemoServer($server);
         }
     } finally {
-        unlink($database);
-
         if ($hotMoved) {
             // Vite may have recreated public/hot while the demo ran.
             if (file_exists($hotFile)) {

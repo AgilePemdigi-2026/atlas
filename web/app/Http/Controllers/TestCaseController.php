@@ -275,12 +275,7 @@ class TestCaseController extends Controller
             ]);
 
             // A failed re-generate must not leave the previous script looking current.
-            $output->generatedScript()->update([
-                'status' => GeneratedScriptStatus::Failed,
-                'current_run_id' => null,
-                'current_run_state' => null,
-                'current_run_deadline' => null,
-            ]);
+            $output->generatedScript()->update(['status' => GeneratedScriptStatus::Failed]);
         });
     }
 
@@ -306,9 +301,6 @@ class TestCaseController extends Controller
                 'run_results' => null,
                 'run_output' => null,
                 'ran_at' => null,
-                'current_run_id' => null,
-                'current_run_state' => null,
-                'current_run_deadline' => null,
             ]);
         });
     }

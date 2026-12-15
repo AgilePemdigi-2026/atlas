@@ -37,11 +37,6 @@ Production reads its configuration from a root `.env` next to `compose.yaml`: `A
 
 Locally the app is at <http://127.0.0.1:8000> and the generator at <http://127.0.0.1:18001>. In production both services only `expose` their ports to the Compose network, so put a reverse proxy in front of `web:8000`.
 
-Compose starts the `worker` service for Console test runs after the web and
-generator services become healthy. Outside Compose, start it alongside the
-web app with `php artisan queue:work script-runs` and enable `pcntl` in
-the worker's PHP CLI.
-
 `GENERATOR_SCENARIO_TIMEOUT` (seconds, default `30`) bounds the advisory `POST /v1/scenario-urls` call made when a story is saved. It is deliberately far below `GENERATOR_SERVICE_TIMEOUT` (`180`) so slow inference never blocks the save — on timeout the existing scenario table is left unchanged. Set it in the root `.env` for production or in `web/.env` locally.
 
 ## Learning Laravel

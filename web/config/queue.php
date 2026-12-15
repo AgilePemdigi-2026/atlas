@@ -44,15 +44,6 @@ return [
             'after_commit' => false,
         ],
 
-        'script-runs' => [
-            'driver' => 'database',
-            'connection' => null,
-            'table' => 'jobs',
-            'queue' => 'script-runs',
-            'retry_after' => 210,
-            'after_commit' => false,
-        ],
-
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

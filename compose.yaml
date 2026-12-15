@@ -31,23 +31,21 @@ services:
   web:
     build:
       context: ./web
-    image: ${COMPOSE_PROJECT_NAME:-atlas}-web:app
     environment:
-      <<: &web-runtime-environment
-        APP_NAME: ATLAS
-        APP_ENV: production
-        APP_DEBUG: "false"
-        APP_KEY: ${APP_KEY}
-        APP_URL: ${APP_URL}
-        LOG_CHANNEL: stderr
-        DB_CONNECTION: ${DB_CONNECTION:-pgsql}
-        DB_URL: ${DB_URL}
-        CACHE_STORE: database
-        GENERATOR_SERVICE_URL: http://generator:8001
-        GENERATOR_SERVICE_KEY: ${SERVICE_API_KEY}
+      APP_NAME: ATLAS
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: ${DB_CONNECTION:-pgsql}
+      DB_URL: ${DB_URL}
       SESSION_DRIVER: database
       SESSION_SECURE_COOKIE: "true"
+      CACHE_STORE: database
       QUEUE_CONNECTION: database
+      GENERATOR_SERVICE_URL: http://generator:8001
+      GENERATOR_SERVICE_KEY: ${SERVICE_API_KEY}
       GENERATOR_SERVICE_TIMEOUT: "180"
       GENERATOR_SCENARIO_TIMEOUT: "${GENERATOR_SCENARIO_TIMEOUT:-30}"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
@@ -83,22 +81,6 @@ services:
       timeout: 3s
       retries: 5
       start_period: 30s
-
-  worker:
-    image: ${COMPOSE_PROJECT_NAME:-atlas}-web:app
-    pull_policy: never
-    environment: *web-runtime-environment
-    volumes:
-      - atlas-storage:/app/storage
-    init: true
-    restart: unless-stopped
-    stop_grace_period: 200s
-    depends_on:
-      web:
-        condition: service_healthy
-      generator:
-        condition: service_healthy
-    command: ["php", "artisan", "queue:work", "script-runs", "--tries=1", "--timeout=195", "--no-interaction"]
 
 volumes:
   atlas-storage:
