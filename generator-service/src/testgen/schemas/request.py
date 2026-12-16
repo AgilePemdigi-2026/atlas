@@ -18,6 +18,21 @@ class ScenarioInput(BaseModel):
 
 _CREDENTIAL_STRATEGIES = frozenset({"id", "name", "css", "xpath"})
 
+MIN_STORY_LETTERS = 10
+
+
+def story_text_problem(value: str) -> str | None:
+    """``None`` when usable as a story; else why not (consumed by LlmError messages)."""
+    text = value.strip()
+    if not text:
+        return "must be a non-empty string"
+    if sum(ch.isalpha() for ch in text) < MIN_STORY_LETTERS:
+        return "is too short to describe a test scenario"
+    tokens = text.split()
+    if len(tokens) >= 2 and len({t.casefold() for t in tokens}) < 2:
+        return "repeats the same word and describes no scenario"
+    return None
+
 
 def _validate_selector(selector: str, *, field: str = "credentials") -> None:
     """Reject empty selectors and unknown ``strategy:`` prefixes loudly."""

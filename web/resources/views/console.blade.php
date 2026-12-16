@@ -278,20 +278,20 @@
                                             @endif
                                         </div>
 
-                                        {{-- ACCEPTANCE CRITERIA --}}
+                                        {{-- USER STORY SCENARIO --}}
                                         <div class="flex flex-col gap-1.5">
 
                                             <div class="atlas-field-heading">
 
                                                 <label for="acceptance-criteria" class="console-label">
-                                                    Acceptance criteria
+                                                    User story scenario
                                                 </label>
 
                                                 <div class="atlas-info-help">
                                                     <button
                                                         type="button"
                                                         class="atlas-info-trigger"
-                                                        aria-label="How to write Acceptance Criteria"
+                                                        aria-label="How to write User Story Scenario"
                                                         aria-describedby="atlas-acceptance-tooltip"
                                                     >
                                                         <svg
@@ -315,7 +315,7 @@
                                                         class="atlas-info-tooltip"
                                                         role="tooltip"
                                                     >
-                                                        <strong>How to Write Acceptance Criteria</strong>
+                                                        <strong>How to Write User Story Scenario</strong>
 
                                                         <p>
                                                             Define clear and testable conditions that
@@ -484,7 +484,7 @@
                                         </strong>
 
                                         <span>
-                                            Review the User Story and Acceptance Criteria before creating scenarios.
+                                            Review the user story scenario before creating scenarios.
                                         </span>
                                     </div>
 
@@ -559,7 +559,7 @@
 
                                         @if ($selected->scenarios->isEmpty())
                                             <p class="console-hint">
-                                                No scenarios available yet. Complete the User Story and Acceptance Criteria first.
+                                                No scenarios available yet. Complete the user story scenario first.
                                             </p>
 
                                         @else

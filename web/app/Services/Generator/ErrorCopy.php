@@ -16,7 +16,7 @@ final class ErrorCopy
      * @var array<string, string>
      */
     private const MAP = [
-        'invalid_input' => 'This field is required.',
+        'invalid_input' => 'Please enter a complete user story.',
         'missing_field' => 'This field is required.',
         'invalid_url' => 'Please enter a valid URL.',
         'auth_failed' => self::AUTH_FAILED,
