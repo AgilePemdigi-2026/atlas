@@ -120,7 +120,7 @@ test('a changed criteria with a failed sync keeps rows and flashes the failure c
     ]));
 
     $response->assertSessionHasErrors([
-        'sync' => 'Sinkronisasi gagal, daftar skenario tidak diubah.',
+        'sync' => 'Synchronization failed. The scenario list remains unchanged.',
     ]);
 
     expect($testCase->fresh()->scenarios()->pluck('name')->all())->toBe($before)
@@ -171,14 +171,14 @@ test('a failed sync retries when the same criteria are saved again', function ()
         ->and($testCase->fresh()->scenarios_synced_hash)->not->toBeNull();
 });
 
-test('the story button reads Sinkronkan when rows exist and Lanjutkan when none', function () {
+test('the story button reads Synchronize when rows exist and Continue when none', function () {
     $user = User::factory()->create();
     $withRows = flowTestCase($user);
 
     $this->actingAs($user)
         ->get(route('console', ['test_case' => $withRows->getKey()]))
         ->assertOk()
-        ->assertSee('Sinkronkan');
+        ->assertSee('Synchronize');
 
     $collection = Collection::factory()->for($user)->create();
     $empty = $collection->testCases()->create(['name' => 'Kosong']);
@@ -186,7 +186,7 @@ test('the story button reads Sinkronkan when rows exist and Lanjutkan when none'
     $this->actingAs($user)
         ->get(route('console', ['test_case' => $empty->getKey()]))
         ->assertOk()
-        ->assertSee('Lanjutkan');
+        ->assertSee('Continue');
 });
 
 test('a story save without a base URL still replaces names with null URLs', function () {

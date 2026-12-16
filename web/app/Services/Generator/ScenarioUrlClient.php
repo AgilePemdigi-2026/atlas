@@ -17,10 +17,21 @@ final class ScenarioUrlClient
      * Ask the service to split the criteria into scenarios with start URLs.
      * Returns null on any failure so the caller can leave the table unchanged.
      *
+     * @param  array{api_key: string, model: string|null, base_url: string|null}|null  $llmConfig
      * @return array<int, array{name: string, scenario_url: string|null}>|null
      */
-    public function suggest(string $testCaseName, string $criteria, ?string $baseUrl): ?array
+    public function suggest(string $testCaseName, string $criteria, ?string $baseUrl, ?array $llmConfig = null): ?array
     {
+        $payload = [
+            'acceptance_criteria' => $criteria,
+            'base_url' => $baseUrl,
+            'test_case_name' => $testCaseName,
+        ];
+
+        if ($llmConfig !== null) {
+            $payload['llm_config'] = array_filter($llmConfig, fn ($value) => $value !== null);
+        }
+
         try {
             $response = Http::withHeaders([
                 'X-Service-Key' => $this->key,
@@ -28,11 +39,7 @@ final class ScenarioUrlClient
             ])
                 ->connectTimeout(5)
                 ->timeout($this->timeout)
-                ->post(rtrim($this->url, '/').'/v1/scenario-urls', [
-                    'acceptance_criteria' => $criteria,
-                    'base_url' => $baseUrl,
-                    'test_case_name' => $testCaseName,
-                ]);
+                ->post(rtrim($this->url, '/').'/v1/scenario-urls', $payload);
         } catch (ConnectionException) {
             return null;
         }

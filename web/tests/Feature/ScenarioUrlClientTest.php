@@ -26,7 +26,30 @@ test('a successful response returns normalised scenario rows', function () {
     Http::assertSent(fn ($request) => $request->hasHeader('X-Service-Key', 'secret')
         && $request['test_case_name'] === 'Login saya'
         && $request['acceptance_criteria'] === 'Skenario: Login'
-        && $request['base_url'] === 'https://app.example.com');
+        && $request['base_url'] === 'https://app.example.com'
+        && ! array_key_exists('llm_config', $request->data()));
+});
+
+test('a suggest call with llm config carries the user config', function () {
+    Http::preventStrayRequests();
+    Http::fake(['service.test/v1/scenario-urls' => Http::response([
+        'status' => 'ok',
+        'data' => ['scenarios' => [['name' => 'Login', 'scenario_url' => null]]],
+        'meta' => ['model' => 'user-model', 'prompt_version' => 'v1', 'warnings' => []],
+    ], 200)]);
+
+    (new ScenarioUrlClient('http://service.test', 'secret', 30))
+        ->suggest('Login saya', 'Skenario: Login', null, [
+            'api_key' => 'user-key',
+            'model' => 'user-model',
+            'base_url' => 'https://provider.example/v1',
+        ]);
+
+    Http::assertSent(fn ($request) => $request['llm_config'] === [
+        'api_key' => 'user-key',
+        'model' => 'user-model',
+        'base_url' => 'https://provider.example/v1',
+    ]);
 });
 
 test('an error envelope returns null', function () {

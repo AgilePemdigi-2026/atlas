@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('/profile/llm-config', [ProfileController::class, 'updateLlmConfig'])->name('profile.llm.update');
+    Route::post('/profile/llm-config/test', [ProfileController::class, 'testLlmConfig'])->name('profile.llm.test');
 
     // F6 & F8 - Test Case dan Scenario URL
     Route::post('/test-cases', [

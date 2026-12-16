@@ -38,7 +38,7 @@ test('owner can save a scenario name and URL', function () {
             'scenario_url' => 'https://app.example.com/login?next=/home',
         ])
         ->assertOk()
-        ->assertJson(['message' => 'Skenario disimpan.']);
+        ->assertJson(['message' => 'Scenario saved successfully.']);
 
     expect($scenario->fresh()->name)->toBe('Login dengan kredensial valid')
         ->and($scenario->fresh()->scenario_url)->toBe('https://app.example.com/login?next=/home');
@@ -56,7 +56,7 @@ test('scenario save requires a name', function () {
             'scenario_url' => 'https://app.example.com/login',
         ])
         ->assertUnprocessable()
-        ->assertJson(['message' => 'Field wajib diisi.']);
+        ->assertJson(['message' => 'This field is required.']);
 });
 
 test('scenario save rejects a malformed URL', function () {
@@ -69,7 +69,7 @@ test('scenario save rejects a malformed URL', function () {
             'scenario_url' => 'bukan-url',
         ])
         ->assertUnprocessable()
-        ->assertJson(['message' => 'Format URL tidak valid.']);
+        ->assertJson(['message' => 'Please enter a valid URL.']);
 });
 
 test('another user cannot save a scenario', function () {

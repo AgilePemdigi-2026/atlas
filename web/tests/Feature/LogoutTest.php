@@ -12,7 +12,8 @@ describe('F3 Logout', function () {
         $this->actingAs($user);
 
         // And I am on the Profile page
-        $this->get(route('profile'))->assertOk()->assertSee('Log Out');
+        $this->get(route('profile'))->assertOk()->assertSee('Log
+                            Out');
 
         // When I press the "Log Out" button
         $response = $this->post(route('logout'));

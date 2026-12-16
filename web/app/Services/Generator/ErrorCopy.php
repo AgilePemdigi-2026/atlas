@@ -22,6 +22,7 @@ final class ErrorCopy
         'auth_failed' => self::AUTH_FAILED,
         'llm_timeout' => self::SERVICE_UNAVAILABLE,
         'llm_unavailable' => self::SERVICE_UNAVAILABLE,
+        'llm_auth_failed' => 'Your API key was rejected by the provider. Check the key and model, then try again.',
         'internal_error' => self::SERVICE_UNAVAILABLE,
         'invalid_response' => self::GENERIC_FAILURE,
         'unsupported_action' => self::GENERIC_FAILURE,
