@@ -286,6 +286,72 @@
                             <p class="text-xs/[1.55] text-subtle dark:text-slate-400">Download the script from the Console
                                 to run it in your testing environment.</p>
                         </div>
+
+                        <form id="llm-config-form" method="POST" action="{{ route('profile.llm.update') }}"
+                            class="flex flex-col gap-[18px]">
+                            @csrf
+                            @method('PATCH')
+
+                            <div class="flex flex-col gap-2">
+                                <label for="llm_base_url"
+                                    class="text-sm/[1.55] font-semibold text-body dark:text-slate-100">LLM Base URL</label>
+                                <input id="llm_base_url" name="llm_base_url" type="url"
+                                    value="{{ old('llm_base_url', $user->llm_base_url) }}" maxlength="512"
+                                    placeholder="https://provider.example/v1"
+                                    class="{{ $inputClass }} @error('llm_base_url') border-red-500 @else border-line dark:border-slate-600 @enderror">
+                                @error('llm_base_url')
+                                    <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                @enderror
+                                <p class="text-xs/[1.55] text-subtle dark:text-slate-400">Leave blank to use the server
+                                    default provider.</p>
+                            </div>
+
+                            <div class="flex flex-col gap-5 min-[700px]:flex-row">
+                                <div class="flex min-w-0 flex-1 flex-col gap-2">
+                                    <label for="llm_model"
+                                        class="text-sm/[1.55] font-semibold text-body dark:text-slate-100">Model</label>
+                                    <input id="llm_model" name="llm_model" type="text"
+                                        value="{{ old('llm_model', $user->llm_model) }}" maxlength="256"
+                                        class="{{ $inputClass }} @error('llm_model') border-red-500 @else border-line dark:border-slate-600 @enderror">
+                                    @error('llm_model')
+                                        <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <div class="flex min-w-0 flex-1 flex-col gap-2">
+                                    <label for="llm_api_key"
+                                        class="text-sm/[1.55] font-semibold text-body dark:text-slate-100">API Key</label>
+                                    <input id="llm_api_key" name="llm_api_key" type="password" autocomplete="off"
+                                        maxlength="512"
+                                        class="{{ $inputClass }} @error('llm_api_key') border-red-500 @else border-line dark:border-slate-600 @enderror">
+                                    @error('llm_api_key')
+                                        <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                    @enderror
+                                    @if ($user->llmConfig() !== null)
+                                        <p class="text-xs/[1.55] text-subtle dark:text-slate-400">API key saved. Enter a
+                                            new key to replace it.</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 text-sm/[1.55] text-body dark:text-slate-100">
+                                <input type="checkbox" name="llm_clear" value="1"
+                                    class="size-4 rounded border-line accent-accent">
+                                Remove saved API key
+                            </label>
+
+                            <div class="flex flex-col gap-4 min-[700px]:flex-row min-[700px]:items-center">
+                                <button type="submit"
+                                    class="h-11 w-full rounded-md bg-accent px-5 text-sm font-semibold text-white hover:opacity-95 min-[700px]:w-[220px]">Save
+                                    LLM configuration</button>
+                                <button type="button" id="llm-test-button"
+                                    class="h-11 w-full rounded-md border border-line bg-white px-5 text-sm font-semibold text-accent hover:bg-surface disabled:opacity-60 min-[700px]:w-[180px] dark:border-slate-600 dark:bg-transparent dark:text-indigo-300 dark:hover:bg-white/5">Test
+                                    connection</button>
+                            </div>
+
+                            <p id="llm-test-status" role="status" aria-live="polite"
+                                class="text-xs/[1.55] text-subtle dark:text-slate-400"></p>
+                        </form>
                     </div>
 
                     <div class="flex flex-col gap-4">
@@ -332,5 +398,44 @@
                 tab.click();
             }
         });
+
+        var llmTestButton = document.getElementById('llm-test-button');
+        var llmTestStatus = document.getElementById('llm-test-status');
+
+        if (llmTestButton && llmTestStatus) {
+            llmTestButton.addEventListener('click', function() {
+                var tokenField = document.querySelector('#llm-config-form input[name="_token"]');
+                var token = tokenField ? tokenField.value : '';
+                var value = function(id) {
+                    var field = document.getElementById(id);
+                    return field ? field.value : '';
+                };
+
+                llmTestButton.disabled = true;
+                llmTestStatus.textContent = 'Testing connection…';
+
+                fetch('{{ route('profile.llm.test') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: JSON.stringify({
+                        llm_api_key: value('llm_api_key'),
+                        llm_model: value('llm_model'),
+                        llm_base_url: value('llm_base_url')
+                    })
+                }).then(function(response) {
+                    return response.json();
+                }).then(function(data) {
+                    llmTestStatus.textContent = data.copy || 'Connection test failed. Try again.';
+                }).catch(function() {
+                    llmTestStatus.textContent = 'Connection test failed. Try again.';
+                }).finally(function() {
+                    llmTestButton.disabled = false;
+                });
+            });
+        }
     </script>
 @endsection

@@ -69,3 +69,13 @@ test('fingerprint trims and distinguishes base urls', function () {
         ->toBe(ScenarioSync::fingerprint('Skenario: Login', null))
         ->not->toBe(ScenarioSync::fingerprint('Skenario: Login', 'https://app.example.com'));
 });
+
+test('fingerprint distinguishes llm model and base url but not the key', function () {
+    $base = ['api_key' => 'key-one', 'model' => 'model-a', 'base_url' => 'https://provider.example/v1'];
+
+    expect(ScenarioSync::fingerprint('Skenario: Login', null, $base))
+        ->not->toBe(ScenarioSync::fingerprint('Skenario: Login', null))
+        ->not->toBe(ScenarioSync::fingerprint('Skenario: Login', null, [...$base, 'model' => 'model-b']))
+        ->not->toBe(ScenarioSync::fingerprint('Skenario: Login', null, [...$base, 'base_url' => 'https://other.example/v1']))
+        ->toBe(ScenarioSync::fingerprint('Skenario: Login', null, [...$base, 'api_key' => 'key-two']));
+});

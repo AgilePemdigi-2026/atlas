@@ -23,6 +23,7 @@ return [
         'key' => env('GENERATOR_SERVICE_KEY'),
         'timeout' => (int) env('GENERATOR_SERVICE_TIMEOUT', 180),
         'scenario_timeout' => (int) env('GENERATOR_SCENARIO_TIMEOUT', 30),
+        'llm_test_timeout' => (int) env('GENERATOR_LLM_TEST_TIMEOUT', 30),
     ],
 
     'resend' => [

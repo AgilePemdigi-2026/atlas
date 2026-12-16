@@ -40,7 +40,8 @@ test('a successful response yields the script and no copy', function () {
 
     Http::assertSent(fn ($request) => $request->hasHeader('X-Service-Key', 'secret')
         && $request['user_story'] === 'Sebagai pengguna, saya ingin masuk.'
-        && $request['auth_profile'] === null);
+        && $request['auth_profile'] === null
+        && ! array_key_exists('llm_config', $request->data()));
 });
 
 test('a service error envelope maps to indonesian copy', function () {
@@ -56,6 +57,28 @@ test('a service error envelope maps to indonesian copy', function () {
 
     expect($result->ok)->toBeFalse()
         ->and($result->copy)->toBe(ErrorCopy::for('llm_unavailable', 502));
+});
+
+test('a payload with llm config carries the user config', function () {
+    Http::preventStrayRequests();
+    Http::fake(['service.test/v1/generate' => Http::response([
+        'status' => 'ok',
+        'data' => ['scenarios' => [], 'script' => "from selenium import webdriver\n"],
+        'meta' => ['attempts' => 1, 'model' => 'user-model'],
+    ], 200)]);
+
+    $request = new GenerateRequest(
+        testCaseId: 7,
+        userStory: 'Sebagai pengguna, saya ingin masuk.',
+        acceptanceCriteria: 'Skenario: Login berhasil',
+        baseUrl: 'https://app.example.com',
+        scenarios: [['name' => 'Login berhasil', 'scenario_url' => 'https://app.example.com/login']],
+        llmConfig: ['api_key' => 'user-key', 'model' => 'user-model', 'base_url' => null],
+    );
+
+    sampleGeneratorClient()->send($request);
+
+    Http::assertSent(fn ($sent) => $sent['llm_config'] === ['api_key' => 'user-key', 'model' => 'user-model']);
 });
 
 test('an auth-layer body does not leak detail and maps to service copy', function () {

@@ -7,6 +7,7 @@ final readonly class GenerateRequest
     /**
      * @param  array<int, array{name: string, scenario_url: string}>  $scenarios
      * @param  array{login_url: string|null, credentials: array<string, string>, submit_selector: ?string, success_indicator: ?string}|null  $authProfile
+     * @param  array{api_key: string, model: string|null, base_url: string|null}|null  $llmConfig
      */
     public function __construct(
         public int $testCaseId,
@@ -15,6 +16,7 @@ final readonly class GenerateRequest
         public ?string $baseUrl,
         public array $scenarios,
         public ?array $authProfile = null,
+        public ?array $llmConfig = null,
     ) {}
 
     /**
@@ -25,7 +27,7 @@ final readonly class GenerateRequest
      */
     public function toPayload(): array
     {
-        return [
+        $payload = [
             'test_case_id' => $this->testCaseId,
             'user_story' => $this->userStory,
             'acceptance_criteria' => $this->acceptanceCriteria,
@@ -34,5 +36,11 @@ final readonly class GenerateRequest
             'auth_profile' => $this->authProfile,
             'options' => ['max_retries' => 3],
         ];
+
+        if ($this->llmConfig !== null) {
+            $payload['llm_config'] = array_filter($this->llmConfig, fn ($value) => $value !== null);
+        }
+
+        return $payload;
     }
 }

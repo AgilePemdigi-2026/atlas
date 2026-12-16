@@ -97,7 +97,7 @@ class TestCaseController extends Controller
             'acceptance_criteria.required' => 'This field is required.',
         ]);
 
-        $notice = $this->applyStory($testCase, $validated);
+        $notice = $this->applyStory($testCase, $validated, $request->user()->llmConfig());
 
         $redirect = redirect()
             ->route('console', [
@@ -123,7 +123,11 @@ class TestCaseController extends Controller
             ->with('status', 'Test Case deleted.');
     }
 
-    private function applyStory(TestCase $testCase, array $validated): ?string
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  array{api_key: string, model: string|null, base_url: string|null}|null  $llmConfig
+     */
+    private function applyStory(TestCase $testCase, array $validated, ?array $llmConfig): ?string
     {
         $criteria = $validated['acceptance_criteria'];
         $baseUrl = $validated['base_url'] ?? null;
@@ -137,7 +141,7 @@ class TestCaseController extends Controller
             ]);
         });
 
-        if ($testCase->scenarios_synced_hash === ScenarioSync::fingerprint($criteria, $baseUrl)) {
+        if ($testCase->scenarios_synced_hash === ScenarioSync::fingerprint($criteria, $baseUrl, $llmConfig)) {
             return null;
         }
 
@@ -147,7 +151,7 @@ class TestCaseController extends Controller
             timeout: (int) config('services.generator.scenario_timeout'),
         ));
 
-        if ($sync->apply($testCase, $criteria, $baseUrl)) {
+        if ($sync->apply($testCase, $criteria, $baseUrl, $llmConfig)) {
             return null;
         }
 
@@ -198,7 +202,7 @@ class TestCaseController extends Controller
                 ->update($updates);
         }
 
-        $result = $this->callService($testCase, $validated['scenarios']);
+        $result = $this->callService($testCase, $validated['scenarios'], $request->user()->llmConfig());
 
         if (! $result->ok) {
             $this->recordFailure($testCase, $result);
@@ -235,7 +239,11 @@ class TestCaseController extends Controller
         ]);
     }
 
-    private function callService(TestCase $testCase, array $rows): GeneratorResult
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array{api_key: string, model: string|null, base_url: string|null}|null  $llmConfig
+     */
+    private function callService(TestCase $testCase, array $rows, ?array $llmConfig): GeneratorResult
     {
         $submittedUrls = collect($rows)->keyBy('scenario_id');
 
@@ -260,6 +268,7 @@ class TestCaseController extends Controller
                 'submit_selector' => $testCase->authProfile->submit_selector,
                 'success_indicator' => $testCase->authProfile->success_indicator,
             ],
+            llmConfig: $llmConfig,
         ));
     }
 

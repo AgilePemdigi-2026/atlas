@@ -42,4 +42,13 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    public function withLlmConfig(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'llm_base_url' => 'https://provider.example/v1',
+            'llm_model' => 'user-model',
+            'llm_api_key' => 'user-key',
+        ]);
+    }
 }
