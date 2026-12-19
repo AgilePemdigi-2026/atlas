@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from testgen.schemas.request import LlmConfigInput
 from testgen.schemas.response import ResponseError
 
 
@@ -17,6 +18,7 @@ class ScenarioUrlRequest(BaseModel):
     acceptance_criteria: str
     base_url: str | None = None
     test_case_name: str | None = None
+    llm_config: LlmConfigInput | None = None
 
 
 class ScenarioUrlItem(BaseModel):

@@ -14,12 +14,14 @@ from testgen.errors import INVALID_INPUT, INVALID_URL, TestgenError
 
 LLM_TIMEOUT = "llm_timeout"
 LLM_UNAVAILABLE = "llm_unavailable"
+LLM_AUTH_FAILED = "llm_auth_failed"
 INVALID_RESPONSE = "invalid_response"
 
 __all__ = [
     "INVALID_INPUT",
     "INVALID_RESPONSE",
     "INVALID_URL",
+    "LLM_AUTH_FAILED",
     "LLM_TIMEOUT",
     "LLM_UNAVAILABLE",
     "LlmError",
