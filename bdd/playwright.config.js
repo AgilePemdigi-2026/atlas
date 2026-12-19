@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 
 const testDir = defineBddConfig({
-    language: 'id',
+    language: 'en',
     features: 'features/**/*.feature',
     steps: 'steps/**/*.js',
 });

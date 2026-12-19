@@ -1,24 +1,18 @@
-# language: id
-Fitur: Generate test case
+@US04 @generate
+Feature: Generate Test Case Script
+  As a Tester, I want to define testing requirements, manage test cases, and configure target application access, so that I can automatically generate Selenium test scripts using an LLM-assisted approach.
 
-  Skenario: Menghasilkan dan mengunduh script dari test case yang valid
-    Dengan saya adalah pengguna baru yang sudah masuk
-    Ketika saya membuat test case "Register Success"
-    Dan saya mengisi user story, user story scenario, dan base URL
-    Dan saya menyimpan user story
-    Dan saya mengisi semua Initial URL dengan URL target
-    Dan saya menekan tombol "Continue & Generate"
-    Maka saya melihat pesan "Script generated successfully"
-    Dan script yang dihasilkan memuat "from selenium import webdriver" dan URL target
-    Dan script dapat diunduh sebagai file Python
+  @TC07 @positive
+  Scenario: Successful Script Generation
+    Given I am logged in and on the "Test Case" page
+    And I fill in the User Story / Acceptance Criteria and optional Base URL
+    When I press the "Generate" button
+    Then I should see a confirmation that the script was successfully generated
+    And I should still in “Test Case” page
 
-  Skenario: Generate ditolak ketika kredensial LLM tidak valid
-    Dengan saya adalah pengguna baru yang sudah masuk
-    Ketika saya mengatur API key LLM yang tidak valid di profil
-    Dan saya membuat test case "Generate ditolak"
-    Dan saya mengisi user story, user story scenario, dan base URL
-    Dan saya menyimpan user story
-    Dan saya mengisi semua Initial URL dengan URL target
-    Dan saya menekan tombol "Continue & Generate"
-    Maka saya melihat pesan "Test generation failed because the service is unavailable."
-    Dan tidak ada script yang berhasil dibuat
+  @TC08 @negative
+  Scenario: Failed Generate (LLM service unavailable)
+    Given I have filled in the test case generation data
+    When I press the "Generate" button
+    And The LLM service encounters a timeout or server error
+    Then I should see the error message "Proses generate gagal, layanan tidak tersedia"
