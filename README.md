@@ -130,7 +130,7 @@ cd web
 composer install
 touch database/database.sqlite
 php artisan migrate
-npm ci
+npm install
 npm run build
 ```
 
@@ -174,8 +174,8 @@ For a fixed set of validated steps, the generated script must match the expected
 
 ## Documentation and contributors
 
-- [Web application and Docker configuration](web/README.md#docker)
+- [Web development](web/README.md) and [Docker configuration](web/README.md#docker)
 - [Generator API, validation rules, and script format](generator-service/README.md)
-- [Browser test scenarios](bdd/features/)
+- [Browser test setup](bdd/README.md) and [scenarios](bdd/features/)
 - [Interface screenshots](artifacts/UI/)
 - [Project contributors and commit history](https://github.com/AgilePemdigi-2026/atlas/graphs/contributors)
