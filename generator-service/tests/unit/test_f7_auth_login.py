@@ -71,10 +71,10 @@ def _short_login_settle() -> None:
     """Keep the rejection check fast in tests."""
     import testgen.dom.auth as auth_module
 
-    original = auth_module.LOGIN_SETTLE_TIMEOUT
-    auth_module.LOGIN_SETTLE_TIMEOUT = 0.1
+    original = auth_module.LOGIN_TIMEOUT
+    auth_module.LOGIN_TIMEOUT = 0.1
     yield
-    auth_module.LOGIN_SETTLE_TIMEOUT = original
+    auth_module.LOGIN_TIMEOUT = original
 
 
 class FakeAuthProfile:

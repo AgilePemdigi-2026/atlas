@@ -1,76 +1,88 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ATLAS web application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[ATLAS overview](../README.md) · [Generator API](../generator-service/README.md#api-reference) · [Browser tests](../bdd/README.md)
 
-## About Laravel
+The Laravel application manages accounts, test cases, authentication profiles, and generated scripts.
+It serves the Console and stores the test history. Only Laravel calls the generator.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Local development
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+For a fresh clone, follow the [local setup](../README.md#run-locally).
+The [setup without Docker](../README.md#without-docker) uses PHP 8.5 with SQLite, Composer, Node.js 22, and npm.
+Run the commands below from `web/` unless a section specifies another directory.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+After setup, use `composer run dev` to start the development server and Vite.
+For script generation, also [start the generator](../generator-service/README.md#local-development).
+For a build without the Vite development server, run `npm run build`.
+
+## Environment variables
+
+Use [`.env.example`](.env.example) as the starting point for `web/.env`.
+Keep the same `APP_KEY` for an existing database. Laravel uses it to decrypt saved credentials.
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_KEY` | Application encryption key |
+| `APP_URL` | Public address of the web application |
+| `DB_CONNECTION` | `sqlite` locally or `pgsql` for PostgreSQL |
+| `DB_DATABASE` | Optional absolute path to a local SQLite file |
+| `GENERATOR_SERVICE_URL` | `http://127.0.0.1:8001` without Docker or `http://generator:8001` inside Compose |
+| `GENERATOR_SERVICE_KEY` | Same secret as `SERVICE_API_KEY` in the generator |
+| `GENERATOR_SERVICE_TIMEOUT` | Maximum wait for script generation, normally 180 seconds |
+| `GENERATOR_SCENARIO_TIMEOUT` | Maximum wait for scenario URL suggestions, normally 30 seconds |
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| [routes/web.php](routes/web.php) | Browser routes |
+| [app/Http/Controllers/](app/Http/Controllers/) | Request handlers |
+| [app/Models/](app/Models/) | Database models |
+| [app/Services/Generator/](app/Services/Generator/) | Generator requests, responses, and error messages |
+| [resources/views/](resources/views/) | Blade templates, including the Console and user documentation |
+| [database/migrations/](database/migrations/) | Database schema changes |
+
+## Generator integration
+
+The clients send `X-Service-Key` with each request to the [generator API](../generator-service/README.md#api-reference).
+
+- `ScenarioUrlClient` suggests starting URLs when the criteria or base URL changes. If the request fails, the existing table stays intact.
+- `GeneratorClient` requests the validated scenarios and Python script.
+- `LlmTestClient` tests the model connection from Profile Settings.
+
+If the generator adds an error code, add a user message to [ErrorCopy.php](app/Services/Generator/ErrorCopy.php) and a test for it.
+
+## Database and tests
+
+After you pull new migrations, run `php artisan migrate`. Keep migrations compatible with SQLite and PostgreSQL.
+Feature and unit tests use an in-memory SQLite database. Feature tests simulate generator responses.
+
+| Command | Purpose |
+| --- | --- |
+| `php artisan test --compact tests/Feature` | Run web workflows without a live generator |
+| `php artisan test --compact tests/Unit` | Run unit tests |
+| `vendor/bin/pest tests/Integration` | Test both services with a working model API key |
+| `vendor/bin/pint --dirty --format agent` | Format changed PHP files |
+
+For integration tests, start both Compose services first and set the `GENERATOR_E2E_*` values in `web/.env`.
+Use `http://web:8000/register` as the target that the generator opens from its container.
+The full `php artisan test` command also runs the Demo suite. Build assets first and make Chrome and uv available.
 
 ## Docker
 
-One stack serves both environments; Compose automatically layers `compose.override.yaml` over `compose.yaml` when both are present.
+Run Compose commands from the repository root.
 
-```bash
-# Production: compose.yaml (pgsql via DB_URL, built Vite assets, no bind mounts)
-docker compose up --build -d
+**Local:** Follow the [Docker quick start](../README.md#with-docker).
+The [override](../compose.override.yaml) mounts `web/.env` read-only and uses SQLite.
+The host exposes the web application on port `8000` and the generator on port `18001`.
 
-# Local: compose.yaml + compose.override.yaml (SQLite, bind mounts, debug on)
-docker compose up --build
+**Production:** Select only [compose.yaml](../compose.yaml) to exclude the local override:
+
+```sh
+docker compose -f compose.yaml up --build -d
 ```
 
-Production reads its configuration from a root `.env` next to `compose.yaml`: `APP_KEY`, `APP_URL`, `DB_URL`, `SERVICE_API_KEY`, `KENARI_API_KEY`, and the `GOOGLE_*` OAuth values. Local configuration comes from `web/.env`, which the override mounts read-only; variables the override leaves unset (`APP_KEY`, `GENERATOR_SERVICE_KEY`, …) fall back to it instead of the container environment.
-
-Locally the app is at <http://127.0.0.1:8000> and the generator at <http://127.0.0.1:18001>. In production both services only `expose` their ports to the Compose network, so put a reverse proxy in front of `web:8000`.
-
-`GENERATOR_SCENARIO_TIMEOUT` (seconds, default `30`) bounds the advisory `POST /v1/scenario-urls` call made when a story is saved. It is deliberately far below `GENERATOR_SERVICE_TIMEOUT` (`180`) so slow inference never blocks the save — on timeout the existing scenario table is left unchanged. Set it in the root `.env` for production or in `web/.env` locally.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Set `APP_KEY`, `APP_URL`, `DB_URL`, `SERVICE_API_KEY`, and `KENARI_API_KEY` in the root `.env`.
+For Google sign-in, also set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`.
+Compose passes `SERVICE_API_KEY` to both services. The production image includes the built assets.
+Route public traffic through a reverse proxy to `web:8000`. Both service ports stay inside the Compose network.
