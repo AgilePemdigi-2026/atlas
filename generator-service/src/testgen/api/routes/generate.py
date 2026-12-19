@@ -9,6 +9,7 @@ from testgen.api.deps import require_service_key
 from testgen.codegen.selenium_generator import AuthSpec, generate_script
 from testgen.config import Settings, get_settings
 from testgen.errors import ConversionError
+from testgen.llm.client import resolve_llm
 from testgen.llm.errors import LlmError
 from testgen.llm.extractor import error_response, extract
 from testgen.schemas.request import AuthProfileInput, GenerateRequest
@@ -31,7 +32,8 @@ def generate(
     try:
         result: GenerateResponse = extract(body, settings, transport=transport)
     except LlmError as error:
-        payload = error_response(error, settings).model_dump()
+        effective = resolve_llm(settings, body.llm_config).model
+        payload = error_response(error, settings, model=effective).model_dump()
         return JSONResponse(status_code=error.http_status, content=payload)
 
     if result.status == "ok" and result.data is not None:

@@ -129,9 +129,8 @@ def generate_scenario_urls(
         )
 
     user_message = _user_message(request.test_case_name, base_url, criteria)
-    raw = KenariClient(settings, transport=transport).complete(
-        _SYSTEM_PROMPT, user_message
-    )
+    client = KenariClient(settings, transport=transport, config=request.llm_config)
+    raw = client.complete(_SYSTEM_PROMPT, user_message)
     parsed = parse_llm_json(raw)
     raw_items = parsed.get("scenarios")
     if not isinstance(raw_items, list):
@@ -155,7 +154,7 @@ def generate_scenario_urls(
         status="ok",
         data=ScenarioUrlData(scenarios=items),
         meta=ScenarioUrlMeta(
-            model=settings.llm_model,
+            model=client.model,
             prompt_version=settings.prompt_version,
             warnings=warnings,
         ),

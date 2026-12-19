@@ -91,6 +91,45 @@ class AuthProfileInput(BaseModel):
         return self
 
 
+class LlmConfigInput(BaseModel):
+    """User-supplied (BYOK) LLM config. The key stays in memory only (F21)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    api_key: str = Field(min_length=1, max_length=512)
+    model: str | None = Field(default=None, max_length=256)
+    base_url: str | None = Field(default=None, max_length=512)
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> LlmConfigInput:
+        if not self.api_key.strip():
+            raise ValueError("llm_config.api_key must not be blank")
+        self.api_key = self.api_key.strip()
+        if self.model is not None:
+            self.model = self.model.strip() or None
+        if self.base_url is not None:
+            url = self.base_url.strip()
+            parsed = urlparse(url)
+            loopback = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+            scheme_ok = parsed.scheme == "https" or (
+                parsed.scheme == "http" and loopback
+            )
+            if (
+                not scheme_ok
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError(
+                    "llm_config.base_url must be an absolute https URL "
+                    "(http allowed only on loopback), without credentials, query, or fragment"
+                )
+            self.base_url = url
+        return self
+
+
 class GenerateOptions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -108,6 +147,7 @@ class GenerateRequest(BaseModel):
     base_url: str | None = None
     scenarios: list[ScenarioInput] = Field(default_factory=list)
     auth_profile: AuthProfileInput | None = None
+    llm_config: LlmConfigInput | None = None
     dom: str | None = None
     options: GenerateOptions = Field(default_factory=GenerateOptions)
 

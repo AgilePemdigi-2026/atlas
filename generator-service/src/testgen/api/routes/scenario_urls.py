@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from testgen.api.deps import require_service_key
 from testgen.config import Settings, get_settings
+from testgen.llm.client import resolve_llm
 from testgen.llm.errors import LlmError
 from testgen.scenario_urls import generate_scenario_urls
 from testgen.schemas.response import ResponseError
@@ -33,10 +34,11 @@ def scenario_urls(
     try:
         result = generate_scenario_urls(body, settings, transport=transport)
     except LlmError as error:
+        effective = resolve_llm(settings, body.llm_config).model
         payload = ScenarioUrlResponse(
             status="error",
             meta=ScenarioUrlMeta(
-                model=settings.llm_model,
+                model=effective,
                 prompt_version=settings.prompt_version,
             ),
             error=ResponseError(**error.to_dict()),

@@ -299,7 +299,7 @@ def extract(
         )
 
     dom_text, dom_source, warnings = _resolve_dom(request, settings, transport)
-    client = KenariClient(settings, transport=transport)
+    client = KenariClient(settings, transport=transport, config=request.llm_config)
     user_message = _user_message(request, dom_text, dom_source)
     max_retries = max(0, min(request.options.max_retries, settings.max_retries, 3))
     attempts = 0
@@ -337,7 +337,7 @@ def extract(
                 status="ok",
                 data={"scenarios": _dump_scenarios(payload)},
                 meta=ResponseMeta(
-                    model=settings.llm_model,
+                    model=client.model,
                     prompt_version=settings.prompt_version,
                     attempts=attempts,
                     dom_source=dom_source,  # type: ignore[arg-type]
@@ -405,12 +405,14 @@ def _dump_scenarios(payload: ExtractionPayload) -> list[dict]:
     return scenarios
 
 
-def error_response(error: LlmError, settings: Settings) -> GenerateResponse:
+def error_response(
+    error: LlmError, settings: Settings, model: str | None = None
+) -> GenerateResponse:
     """Build the uniform error envelope (F13 maps codes to user copy)."""
     return GenerateResponse(
         status="error",
         meta=ResponseMeta(
-            model=settings.llm_model,
+            model=model or settings.llm_model,
             prompt_version=settings.prompt_version,
             dom_source=error.dom_source or "minimal",
             attempts=error.attempts or 1,
